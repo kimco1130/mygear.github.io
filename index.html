@@ -1,0 +1,1543 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kimco GearLab · 카메라 시스템 통합 비교</title>
+
+  <!-- Inline SVG Favicon: Bold orange #E64815 'K' with yellow #FFD400 dot -->
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='%23E64815' d='M10 14H31V47L61 14H86L52 50L83 88H57L31 57V88H10Z'/%3E%3Ccircle cx='84' cy='80' r='10' fill='%23FFD400'/%3E%3C/svg%3E"
+  />
+  <link
+    rel="apple-touch-icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23ffffff'/%3E%3Cpath fill='%23E64815' d='M10 14H31V47L61 14H86L52 50L83 88H57L31 57V88H10Z'/%3E%3Ccircle cx='84' cy='80' r='10' fill='%23FFD400'/%3E%3C/svg%3E"
+  />
+
+  <!-- Prevent flash of wrong theme before first paint -->
+  <script>
+    (function () {
+      try {
+        const saved = localStorage.getItem('k_gear_theme_v1');
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = saved === 'dark' || saved === 'light' ? saved : (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+        if (theme === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (_) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'Roboto', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Pretendard Font -->
+  <link
+    rel="stylesheet"
+    as="style"
+    crossorigin
+    href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"
+  />
+
+  <style>
+    :root {
+      --bg-page: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border-hairline: #e2e8f0;
+      --accent-k: #e64815;
+      --accent-dot: #ffd400;
+    }
+
+    html[data-theme="dark"] {
+      --bg-page: #0b0f17;
+      --bg-surface: #131a26;
+      --bg-subtle: #1b2434;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border-hairline: #283449;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.7);
+    }
+
+    .tab-btn.active {
+      background-color: #0f172a;
+      color: #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.18);
+    }
+    html.dark .tab-btn.active {
+      background-color: #e64815;
+      color: #ffffff;
+      box-shadow: 0 1px 3px rgba(230, 72, 21, 0.35);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 dark:bg-[#0b0f17] text-slate-900 dark:text-slate-100">
+
+  <!-- ==================== HEADER ==================== -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-[#131a26]/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between gap-3 py-3.5">
+        <!-- Brand Mark with K. Logo -->
+        <div class="flex items-center gap-3">
+          <div
+            class="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center shadow-xs shrink-0"
+            aria-hidden="true"
+          >
+            <svg class="w-7 h-7" viewBox="0 0 100 100" fill="none">
+              <path fill="#E64815" d="M10 14H31V47L61 14H86L52 50L83 88H57L31 57V88H10Z" />
+              <circle cx="84" cy="80" r="10" fill="#FFD400" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white leading-tight">
+                카메라 시스템 통합 비교
+              </h1>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-orange-50 dark:bg-orange-950/60 text-[#E64815] dark:text-orange-300 border border-orange-200/80 dark:border-orange-800/60">
+                Kimco GearLab
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">
+              Canon RF · Nikon Z · Sony FE · Lumix L · Google Sheets 실시간 연동
+            </p>
+          </div>
+        </div>
+
+        <!-- Status Pill & Controls -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <div
+            id="sync-status-pill"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 cursor-pointer"
+            title="클릭하여 시트 연동 설정 열기"
+          >
+            <span id="sync-dot" class="w-2 h-2 rounded-full bg-slate-400 animate-pulse"></span>
+            <span id="sync-text">시트 불러오는 중...</span>
+          </div>
+
+          <button
+            id="btn-refresh"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-xs transition active:scale-95"
+          >
+            <svg id="refresh-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>새로고침</span>
+          </button>
+
+          <button
+            id="btn-theme-toggle"
+            type="button"
+            aria-label="다크모드 전환"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-xs transition active:scale-95"
+          >
+            <span id="theme-icon" aria-hidden="true">🌙</span>
+            <span id="theme-label">다크모드</span>
+          </button>
+
+          <button
+            id="btn-open-settings"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 dark:bg-[#E64815] hover:bg-slate-800 dark:hover:bg-orange-600 text-white shadow-xs transition active:scale-95"
+          >
+            <span>시트 설정</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1.5 pb-3 overflow-x-auto no-scrollbar" aria-label="메인 탭">
+        <button data-tab="kits" class="tab-btn active shrink-0 px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition">조합비교</button>
+        <button data-tab="bodies" class="tab-btn shrink-0 px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition">바디비교</button>
+        <button data-tab="lenses" class="tab-btn shrink-0 px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition">렌즈스펙비교</button>
+        <button data-tab="accessories" class="tab-btn shrink-0 px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition">액세서리</button>
+        <button data-tab="nd" class="tab-btn shrink-0 px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition">ND 필터 계산기</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- 1. 조합비교 (#kits) -->
+    <section id="tab-kits" class="tab-panel space-y-6">
+      <div class="bg-white dark:bg-[#131a26] rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">조합 A · B · C · D 통합 비교</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">최대 4개 조합의 선택 바디, 렌즈 수, 총 무게(g), 총 가격(만원) 및 기준 조합 A 대비 차이(Δ)를 비교합니다.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              id="btn-reset-kits"
+              type="button"
+              class="text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition"
+            >
+              조합 초기화
+            </button>
+            <button
+              id="btn-swap-kits"
+              type="button"
+              class="text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition"
+            >
+              A ↔ B 맞바꾸기
+            </button>
+          </div>
+        </div>
+
+        <!-- 4-Kit Summary Comparison Table -->
+        <div class="overflow-x-auto border border-slate-200/80 dark:border-slate-800 rounded-xl">
+          <table class="w-full text-sm text-left border-collapse min-w-[760px]">
+            <thead class="bg-slate-50 dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <tr>
+                <th class="py-3 px-4">조합</th>
+                <th class="py-3 px-4">선택 바디</th>
+                <th class="py-3 px-4 text-center">렌즈 수</th>
+                <th class="py-3 px-4 text-right">총 무게 (g)</th>
+                <th class="py-3 px-4 text-right">총 가격 (만원)</th>
+                <th class="py-3 px-4 text-right">Δ 무게 (vs A)</th>
+                <th class="py-3 px-4 text-right">Δ 가격 (vs A)</th>
+              </tr>
+            </thead>
+            <tbody id="kits-summary-tbody" class="divide-y divide-slate-100 dark:divide-slate-800/80"></tbody>
+          </table>
+        </div>
+
+        <!-- SVG Bar Comparison Chart (Weight & Price across A, B, C, D) -->
+        <div id="kits-svg-chart" class="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+      </div>
+
+      <!-- 4 Kit Builder Panels -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div id="kit-panel-A" class="bg-white dark:bg-[#131a26] rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs overflow-hidden flex flex-col"></div>
+        <div id="kit-panel-B" class="bg-white dark:bg-[#131a26] rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs overflow-hidden flex flex-col"></div>
+        <div id="kit-panel-C" class="bg-white dark:bg-[#131a26] rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs overflow-hidden flex flex-col"></div>
+        <div id="kit-panel-D" class="bg-white dark:bg-[#131a26] rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs overflow-hidden flex flex-col"></div>
+      </div>
+    </section>
+
+    <!-- 2. 바디비교 (#bodies) -->
+    <section id="tab-bodies" class="tab-panel hidden space-y-5">
+      <div class="bg-white dark:bg-[#131a26] rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">바디 스펙 비교 (최대 4대)</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">최경량·최저가·최고화소 항목이 자동으로 강조됩니다.</p>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-medium border border-emerald-200 dark:border-emerald-800">최경량/최저가</span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-medium border border-indigo-200 dark:border-indigo-800">최고화소</span>
+          </div>
+        </div>
+        <div id="body-compare-selectors" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </div>
+
+      <div class="bg-white dark:bg-[#131a26] rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse min-w-[720px]">
+            <thead id="body-compare-thead" class="bg-slate-50 dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-800"></thead>
+            <tbody id="body-compare-tbody" class="divide-y divide-slate-100 dark:divide-slate-800/80"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 렌즈스펙비교 (#lenses) -->
+    <section id="tab-lenses" class="tab-panel hidden space-y-6">
+      <div class="bg-white dark:bg-[#131a26] rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs p-5">
+        <div class="mb-4">
+          <h2 class="text-base font-bold text-slate-900 dark:text-white">렌즈 스펙 비교 (최대 4개)</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">무게, 필터구경, 길이, 방진방적, 손떨방 및 시세 기준별 가격을 비교합니다.</p>
+        </div>
+        <div id="lens-compare-selectors" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-5"></div>
+        <div class="overflow-x-auto -mx-5 px-5">
+          <table class="w-full text-sm text-left border-collapse min-w-[680px]">
+            <thead id="lens-compare-thead" class="bg-slate-50 dark:bg-slate-900/70 border-y border-slate-200 dark:border-slate-800"></thead>
+            <tbody id="lens-compare-tbody" class="divide-y divide-slate-100 dark:divide-slate-800/80"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-[#131a26] rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">전체 렌즈 목록</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">마운트 필터, 검색, 방진방적·손떨방 필터 및 정렬을 지원합니다.</p>
+          </div>
+          <span id="lens-db-count" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 tabular-nums">0개 렌즈</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <div id="lens-brand-pills" class="flex flex-wrap items-center gap-1.5"></div>
+          <div class="flex-1 min-w-[200px]">
+            <input
+              id="lens-search-input"
+              type="text"
+              placeholder="렌즈 모델명, 모터, 한 줄 평 검색..."
+              class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#E64815]/30"
+            />
+          </div>
+          <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer select-none px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700">
+            <input id="lens-filter-ws" type="checkbox" class="rounded border-slate-300" />
+            <span>방진방적만</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer select-none px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700">
+            <input id="lens-filter-is" type="checkbox" class="rounded border-slate-300" />
+            <span>손떨방만</span>
+          </label>
+          <select id="lens-sort-select" class="px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200">
+            <option value="default">정렬: 기본 순</option>
+            <option value="weight-asc">무게: 가벼운 순</option>
+            <option value="weight-desc">무게: 무거운 순</option>
+            <option value="price-asc">적용가: 낮은 순</option>
+            <option value="price-desc">적용가: 높은 순</option>
+          </select>
+        </div>
+
+        <div class="overflow-x-auto -mx-5 px-5">
+          <table class="w-full text-sm text-left border-collapse min-w-[900px]">
+            <thead class="bg-slate-50 dark:bg-slate-900/70 border-y border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <tr>
+                <th class="py-3 px-3">마운트</th>
+                <th class="py-3 px-3">모델명</th>
+                <th class="py-3 px-3 text-right">무게(g)</th>
+                <th class="py-3 px-3 text-center">필터</th>
+                <th class="py-3 px-3 text-center">길이</th>
+                <th class="py-3 px-3 text-center">방진방적</th>
+                <th class="py-3 px-3 text-center">손떨방</th>
+                <th class="py-3 px-3 text-right">신품가</th>
+                <th class="py-3 px-3 text-right">적용가(만원)</th>
+                <th class="py-3 px-3">한 줄 평</th>
+              </tr>
+            </thead>
+            <tbody id="lens-db-tbody" class="divide-y divide-slate-100 dark:divide-slate-800/80"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 액세서리 (#accessories) -->
+    <section id="tab-accessories" class="tab-panel hidden space-y-5 pb-24">
+      <div class="bg-white dark:bg-[#131a26] rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">액세서리 견적 계산기</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">항목을 선택하면 하단 요약 바에서 총 무게와 총 견적이 자동 합산됩니다.</p>
+          </div>
+          <span id="acc-count-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 tabular-nums">0개 항목</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <div id="acc-category-pills" class="flex flex-wrap items-center gap-1.5"></div>
+          <div class="flex-1 min-w-[200px]">
+            <input
+              id="acc-search-input"
+              type="text"
+              placeholder="제품명, 규격, 메모 검색..."
+              class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#E64815]/30"
+            />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto -mx-5 px-5">
+          <table class="w-full text-sm text-left border-collapse min-w-[700px]">
+            <thead class="bg-slate-50 dark:bg-slate-900/70 border-y border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <tr>
+                <th class="py-3 px-3 w-10 text-center">선택</th>
+                <th class="py-3 px-3">분류</th>
+                <th class="py-3 px-3">제품명 / 모델</th>
+                <th class="py-3 px-3 text-right">무게(g)</th>
+                <th class="py-3 px-3">주요 수치 / 규격</th>
+                <th class="py-3 px-3 text-right">가격(원)</th>
+                <th class="py-3 px-3">사용성 메모</th>
+              </tr>
+            </thead>
+            <tbody id="acc-tbody" class="divide-y divide-slate-100 dark:divide-slate-800/80"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 w-[calc(100%-2rem)] max-w-3xl bg-slate-900 dark:bg-[#0f172a] text-white rounded-2xl shadow-xl border border-slate-700/80 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-4 sm:gap-6 flex-wrap">
+          <div>
+            <div class="text-[11px] text-slate-400">선택 항목</div>
+            <div id="acc-selected-count" class="text-sm font-bold tabular-nums">0개</div>
+          </div>
+          <div class="h-7 w-px bg-slate-700 hidden sm:block"></div>
+          <div>
+            <div class="text-[11px] text-slate-400">선택 총 무게</div>
+            <div id="acc-selected-weight" class="text-sm font-bold text-emerald-400 tabular-nums">0 g</div>
+          </div>
+          <div class="h-7 w-px bg-slate-700 hidden sm:block"></div>
+          <div>
+            <div class="text-[11px] text-slate-400">선택 총 가격</div>
+            <div id="acc-selected-price" class="text-sm font-bold text-[#FFD400] tabular-nums">0 원</div>
+          </div>
+        </div>
+        <button id="btn-acc-clear" type="button" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          선택 초기화
+        </button>
+      </div>
+    </section>
+
+    <!-- 5. ND 필터 계산기 (#nd) -->
+    <section id="tab-nd" class="tab-panel hidden space-y-6">
+      <div class="bg-white dark:bg-[#131a26] rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs p-5 sm:p-6">
+        <div class="mb-4">
+          <h2 class="text-base font-bold text-slate-900 dark:text-white">ND 필터 셔터스피드 계산기</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">시트의 <code>ND 필터 활용표</code> 스톱/배수 기준으로 장노출 셔터스피드를 계산합니다.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800">
+            <label for="nd-base-shutter" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">기본 셔터스피드 (ND 미장착)</label>
+            <select id="nd-base-shutter" class="w-full px-3 py-2.5 text-sm font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+              <option value="0.00025">1/4000 초</option>
+              <option value="0.0005">1/2000 초</option>
+              <option value="0.001">1/1000 초</option>
+              <option value="0.002">1/500 초</option>
+              <option value="0.004" selected>1/250 초</option>
+              <option value="0.008">1/125 초</option>
+              <option value="0.0166667">1/60 초</option>
+              <option value="0.0333333">1/30 초</option>
+              <option value="0.0666667">1/15 초</option>
+              <option value="0.125">1/8 초</option>
+              <option value="0.25">1/4 초</option>
+              <option value="0.5">1/2 초</option>
+              <option value="1">1 초</option>
+            </select>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800">
+            <label for="nd-stop-select" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">ND 필터 선택 (활용표 연동)</label>
+            <select id="nd-stop-select" class="w-full px-3 py-2.5 text-sm font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"></select>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-900 dark:bg-slate-950 text-white border border-slate-800 flex flex-col justify-center">
+            <div class="text-xs text-slate-400 mb-1">계산된 장노출 셔터스피드</div>
+            <div id="nd-calc-result" class="text-2xl font-bold tracking-tight text-[#FFD400] tabular-nums">0.25 초</div>
+            <div id="nd-calc-sub" class="text-[11px] text-slate-400 mt-1 tabular-nums">광량 64배 감소</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-[#131a26] rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white">ND 필터 활용표</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse min-w-[640px]">
+            <thead class="bg-slate-50 dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <tr>
+                <th class="py-3 px-4">스톱 (Stop)</th>
+                <th class="py-3 px-4">필터 팩터 표기</th>
+                <th class="py-3 px-4">광학 밀도 (OD)</th>
+                <th class="py-3 px-4">투과율 (빛의 양)</th>
+                <th class="py-3 px-4">주요 촬영 용도</th>
+              </tr>
+            </thead>
+            <tbody id="nd-table-tbody" class="divide-y divide-slate-100 dark:divide-slate-800/80"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== SETTINGS MODAL ==================== -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+    <div class="bg-white dark:bg-[#131a26] rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 max-w-lg w-full overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900 dark:text-white">구글 시트 실시간 연동 설정</h3>
+        <button id="btn-close-modal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition">✕</button>
+      </div>
+      <div class="p-5 space-y-4 text-sm text-slate-700 dark:text-slate-300">
+        <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200 space-y-1">
+          <p class="font-bold">Netlify Drop 실시간 연동 체크리스트</p>
+          <p>구글 시트에서 <strong>[공유] → 링크가 있는 모든 사용자(뷰어)</strong> 또는 <strong>[파일 → 공유 → 웹에 게시]</strong>가 켜져 있어야 CSV/gviz 불러오기가 동작합니다.</p>
+        </div>
+        <div>
+          <label for="input-sheet-id" class="block text-xs font-semibold mb-1.5">스프레드시트 URL 또는 ID</label>
+          <input
+            id="input-sheet-id"
+            type="text"
+            class="w-full px-3.5 py-2.5 text-xs font-mono rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+          />
+        </div>
+        <div id="modal-feedback" class="hidden text-xs font-medium px-3 py-2 rounded-lg"></div>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-900/70 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+        <button id="btn-reset-sheet" type="button" class="text-xs font-medium text-slate-500 hover:text-slate-900 dark:hover:text-white px-2.5 py-1.5 rounded-lg">기본값 복원</button>
+        <div class="flex items-center gap-2">
+          <button id="btn-cancel-modal" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800">닫기</button>
+          <button id="btn-save-sheet" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#E64815] hover:bg-orange-600 text-white">저장 및 불러오기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="border-t border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#131a26] mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+      <span>Kimco GearLab · Netlify Drop 정적 호스팅 최적화</span>
+      <span>가격: 바디·렌즈(만원), 액세서리(원) · 무게: g</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const DEFAULT_SHEET_ID = '1Jlxd8szv0ncPmEuZ_Hu0zSDUHUKRBLz-EZwqiZWnh8U';
+      const STORAGE_KEY_SHEET = 'k_gear_sheet_id_v1';
+      const STORAGE_KEY_THEME = 'k_gear_theme_v1';
+      const STORAGE_KEY_KITS = 'kimco_gearlab_kits_v4';
+      const KIT_KEYS = ['A', 'B', 'C', 'D'];
+      const KIT_META = {
+        A: { label: '조합 A', badgeCls: 'bg-slate-900 dark:bg-slate-700 text-white', barHex: '#0f172a', darkBarHex: '#cbd5e1' },
+        B: { label: '조합 B', badgeCls: 'bg-[#E64815] text-white', barHex: '#E64815', darkBarHex: '#ff6333' },
+        C: { label: '조합 C', badgeCls: 'bg-indigo-600 text-white', barHex: '#4f46e5', darkBarHex: '#818cf8' },
+        D: { label: '조합 D', badgeCls: 'bg-emerald-600 text-white', barHex: '#059669', darkBarHex: '#34d399' }
+      };
+
+      // Fallback sample data (mirrors expected Google Sheets tabs)
+      const FALLBACK_BODIES = [
+        { '브랜드/마운트': 'Canon RF', '바디 모델명': 'EOS R5 Mark II', '센서 규격': '풀프레임', '국내 출시일': '2024.08', '공식 무게(g)': '746', '추가 장비(g)': '60', '조합 적용 무게(g)': '806', '적용 가격(만원)': '549', '국내 출시가격(만원)': '549', '업자깡(만원)': '515', '중고가격(만원)': '485', '유효 화소(만)': '4500', '센서': '45MP 이면조사 적층형 CMOS', '전자식 RAW 연사(fps)': '30', '기계식 RAW 연사(fps)': '12', '전자식 셔터속도': '1/32000 ~ 30초', '전자식 뷰파인더': '576만 화소 OLED', '배터리 종류': 'LP-E6P', '메모리 카드 슬롯': 'CFexpress B + SD UHS-II', '메모': '8K 60p RAW 지원 올라운더 플래그십' },
+        { '브랜드/마운트': 'Canon RF', '바디 모델명': 'EOS R6 Mark III', '센서 규격': '풀프레임', '국내 출시일': '2025.11', '공식 무게(g)': '670', '추가 장비(g)': '50', '조합 적용 무게(g)': '720', '적용 가격(만원)': '349', '국내 출시가격(만원)': '349', '업자깡(만원)': '325', '중고가격(만원)': '305', '유효 화소(만)': '2420', '센서': '24.2MP 적층형 CMOS', '전자식 RAW 연사(fps)': '40', '기계식 RAW 연사(fps)': '12', '전자식 셔터속도': '1/16000 ~ 30초', '전자식 뷰파인더': '576만 화소 OLED', '배터리 종류': 'LP-E6P', '메모리 카드 슬롯': 'CFexpress B + SD UHS-II', '메모': '고속 연사·저조도 밸런스 중급기' },
+        { '브랜드/마운트': 'Canon RF', '바디 모델명': 'EOS R8 Mark II', '센서 규격': '풀프레임', '국내 출시일': '2026.03', '공식 무게(g)': '475', '추가 장비(g)': '40', '조합 적용 무게(g)': '515', '적용 가격(만원)': '219', '국내 출시가격(만원)': '219', '업자깡(만원)': '205', '중고가격(만원)': '189', '유효 화소(만)': '2420', '센서': '24.2MP 풀프레임 CMOS', '전자식 RAW 연사(fps)': '40', '기계식 RAW 연사(fps)': '6', '전자식 셔터속도': '1/16000 ~ 30초', '전자식 뷰파인더': '236만 화소 OLED', '배터리 종류': 'LP-E17', '메모리 카드 슬롯': 'SD UHS-II 싱글', '메모': '초경량 풀프레임 + IBIS' },
+        { '브랜드/마운트': 'Canon RF', '바디 모델명': 'EOS R7', '센서 규격': 'APS-C', '국내 출시일': '2022.06', '공식 무게(g)': '612', '추가 장비(g)': '40', '조합 적용 무게(g)': '652', '적용 가격(만원)': '155', '국내 출시가격(만원)': '169', '업자깡(만원)': '155', '중고가격(만원)': '125', '유효 화소(만)': '3250', '센서': '32.5MP APS-C CMOS', '전자식 RAW 연사(fps)': '30', '기계식 RAW 연사(fps)': '15', '전자식 셔터속도': '1/16000 ~ 30초', '전자식 뷰파인더': '236만 화소 OLED', '배터리 종류': 'LP-E6NH', '메모리 카드 슬롯': '듀얼 SD UHS-II', '메모': '1.6배 크롭 망원 이점' },
+        { '브랜드/마운트': 'Nikon Z', '바디 모델명': '니콘 Z6III', '센서 규격': '풀프레임', '국내 출시일': '2024.06', '공식 무게(g)': '760', '추가 장비(g)': '50', '조합 적용 무게(g)': '810', '적용 가격(만원)': '329', '국내 출시가격(만원)': '349', '업자깡(만원)': '329', '중고가격(만원)': '295', '유효 화소(만)': '2450', '센서': '24.5MP 부분 적층형 CMOS', '전자식 RAW 연사(fps)': '20', '기계식 RAW 연사(fps)': '14', '전자식 셔터속도': '1/16000 ~ 30초', '전자식 뷰파인더': '576만 화소 OLED', '배터리 종류': 'EN-EL15c', '메모리 카드 슬롯': 'CFexpress B + SD UHS-II', '메모': '초고휘도 EVF와 6K N-RAW' },
+        { '브랜드/마운트': 'Nikon Z', '바디 모델명': '니콘 Z5II', '센서 규격': '풀프레임', '국내 출시일': '2025.04', '공식 무게(g)': '700', '추가 장비(g)': '45', '조합 적용 무게(g)': '745', '적용 가격(만원)': '229', '국내 출시가격(만원)': '239', '업자깡(만원)': '229', '중고가격(만원)': '205', '유효 화소(만)': '2450', '센서': '24.5MP 이면조사 CMOS', '전자식 RAW 연사(fps)': '30', '기계식 RAW 연사(fps)': '11', '전자식 셔터속도': '1/8000 ~ 30초', '전자식 뷰파인더': '369만 화소 OLED', '배터리 종류': 'EN-EL15c', '메모리 카드 슬롯': '듀얼 SD UHS-II', '메모': 'EXPEED 7 기반 입문 풀프레임' },
+        { '브랜드/마운트': 'Nikon Z', '바디 모델명': '니콘 Z5IIC', '센서 규격': '풀프레임', '국내 출시일': '2025.09', '공식 무게(g)': '685', '추가 장비(g)': '45', '조합 적용 무게(g)': '730', '적용 가격(만원)': '245', '국내 출시가격(만원)': '255', '업자깡(만원)': '245', '중고가격(만원)': '220', '유효 화소(만)': '2450', '센서': '24.5MP CMOS', '전자식 RAW 연사(fps)': '30', '기계식 RAW 연사(fps)': '11', '전자식 셔터속도': '1/8000 ~ 30초', '전자식 뷰파인더': '369만 화소 OLED', '배터리 종류': 'EN-EL15c', '메모리 카드 슬롯': '듀얼 SD UHS-II', '메모': '크리에이티브 컬러 프로파일 특화' },
+        { '브랜드/마운트': 'Nikon Z', '바디 모델명': '니콘 Z8', '센서 규격': '풀프레임', '국내 출시일': '2023.05', '공식 무게(g)': '910', '추가 장비(g)': '70', '조합 적용 무게(g)': '980', '적용 가격(만원)': '539', '국내 출시가격(만원)': '559', '업자깡(만원)': '539', '중고가격(만원)': '485', '유효 화소(만)': '4570', '센서': '45.7MP 적층형 CMOS', '전자식 RAW 연사(fps)': '20', '기계식 RAW 연사(fps)': '0', '전자식 셔터속도': '1/32000 ~ 30초', '전자식 뷰파인더': '369만 화소 Real-Live', '배터리 종류': 'EN-EL15c', '메모리 카드 슬롯': 'CFexpress B + SD UHS-II', '메모': '전자식 셔터 전용 플래그십' },
+        { '브랜드/마운트': 'Nikon Z', '바디 모델명': '니콘 Z70', '센서 규격': 'APS-C', '국내 출시일': '2025.02', '공식 무게(g)': '465', '추가 장비(g)': '35', '조합 적용 무게(g)': '500', '적용 가격(만원)': '135', '국내 출시가격(만원)': '145', '업자깡(만원)': '135', '중고가격(만원)': '115', '유효 화소(만)': '2090', '센서': '20.9MP APS-C CMOS', '전자식 RAW 연사(fps)': '30', '기계식 RAW 연사(fps)': '11', '전자식 셔터속도': '1/16000 ~ 30초', '전자식 뷰파인더': '236만 화소 OLED', '배터리 종류': 'EN-EL25', '메모리 카드 슬롯': 'SD UHS-II 싱글', '메모': '가벼운 Z 크롭 브이로그 바디' },
+        { '브랜드/마운트': 'Sony FE', '바디 모델명': '소니 A7M5', '센서 규격': '풀프레임', '국내 출시일': '2025.10', '공식 무게(g)': '665', '추가 장비(g)': '55', '조합 적용 무게(g)': '720', '적용 가격(만원)': '339', '국내 출시가격(만원)': '349', '업자깡(만원)': '339', '중고가격(만원)': '310', '유효 화소(만)': '3300', '센서': '33MP 이면조사 부분 적층형 CMOS', '전자식 RAW 연사(fps)': '20', '기계식 RAW 연사(fps)': '10', '전자식 셔터속도': '1/16000 ~ 30초', '전자식 뷰파인더': '576만 화소 OLED', '배터리 종류': 'NP-FZ100', '메모리 카드 슬롯': 'CFexpress A/SD + SD UHS-II', '메모': 'AI AF + 4축 틸트스위블' },
+        { '브랜드/마운트': 'Lumix L', '바디 모델명': 'LUMIX S1M2', '센서 규격': '풀프레임', '국내 출시일': '2025.06', '공식 무게(g)': '800', '추가 장비(g)': '50', '조합 적용 무게(g)': '850', '적용 가격(만원)': '369', '국내 출시가격(만원)': '379', '업자깡(만원)': '369', '중고가격(만원)': '335', '유효 화소(만)': '2410', '센서': '24.1MP 부분 적층형 CMOS', '전자식 RAW 연사(fps)': '70', '기계식 RAW 연사(fps)': '10', '전자식 셔터속도': '1/16000 ~ 60초', '전자식 뷰파인더': '576만 화소 OLED', '배터리 종류': 'DMW-BLK22', '메모리 카드 슬롯': 'CFexpress B + SD UHS-II', '메모': '오픈게이트·리얼타임 LUT' },
+        { '브랜드/마운트': 'Lumix L', '바디 모델명': 'LUMIX S1R2', '센서 규격': '풀프레임', '국내 출시일': '2025.04', '공식 무게(g)': '795', '추가 장비(g)': '50', '조합 적용 무게(g)': '845', '적용 가격(만원)': '439', '국내 출시가격(만원)': '459', '업자깡(만원)': '439', '중고가격(만원)': '395', '유효 화소(만)': '4430', '센서': '44.3MP 이면조사 CMOS', '전자식 RAW 연사(fps)': '40', '기계식 RAW 연사(fps)': '10', '전자식 셔터속도': '1/16000 ~ 60초', '전자식 뷰파인더': '576만 화소 OLED', '배터리 종류': 'DMW-BLK22', '메모리 카드 슬롯': 'CFexpress B + SD UHS-II', '메모': '고해상도 스틸 + 8K 영상' },
+        { '브랜드/마운트': 'Lumix L', '바디 모델명': 'LUMIX S5M2', '센서 규격': '풀프레임', '국내 출시일': '2023.02', '공식 무게(g)': '740', '추가 장비(g)': '45', '조합 적용 무게(g)': '785', '적용 가격(만원)': '225', '국내 출시가격(만원)': '249', '업자깡(만원)': '215', '중고가격(만원)': '185', '유효 화소(만)': '2420', '센서': '24.2MP CMOS', '전자식 RAW 연사(fps)': '30', '기계식 RAW 연사(fps)': '7', '전자식 셔터속도': '1/8000 ~ 60초', '전자식 뷰파인더': '369만 화소 OLED', '배터리 종류': 'DMW-BLK22', '메모리 카드 슬롯': '듀얼 SD UHS-II', '메모': '위상차 AF + 쿨링팬 내장' },
+        { '브랜드/마운트': 'Lumix L', '바디 모델명': 'LUMIX S9', '센서 규격': '풀프레임', '국내 출시일': '2024.06', '공식 무게(g)': '486', '추가 장비(g)': '30', '조합 적용 무게(g)': '516', '적용 가격(만원)': '169', '국내 출시가격(만원)': '189', '업자깡(만원)': '165', '중고가격(만원)': '145', '유효 화소(만)': '2420', '센서': '24.2MP CMOS', '전자식 RAW 연사(fps)': '30', '기계식 RAW 연사(fps)': '0', '전자식 셔터속도': '1/8000 ~ 60초', '전자식 뷰파인더': '없음 (플립 스크린)', '배터리 종류': 'DMW-BLK22', '메모리 카드 슬롯': 'SD UHS-II 싱글', '메모': '컴팩트 풀프레임 LUT 머신' }
+      ];
+
+      const FALLBACK_LENSES = [
+        { '브랜드/마운트': 'Canon RF', '모델명': 'RF 24-70mm F2.8 L IS USM', '발매일': '2019.09', '무게(g)': '900', '필터구경': '82mm', '렌즈 길이': '125.7mm', '모터종류': 'Nano USM', '방진방적': 'O', '렌즈 손떨방': 'O (5스톱)', '신품가(만원)': '305', '업자깡(만원)': '275', '중고 상한(만원)': '255', '중고 하한(만원)': '225', '적용 금액(만원)': '275', '한 줄 평': 'RF 표준줌 정석' },
+        { '브랜드/마운트': 'Canon RF', '모델명': 'RF 24-105mm F2.8 L IS USM Z', '발매일': '2023.12', '무게(g)': '1330', '필터구경': '82mm', '렌즈 길이': '199.0mm', '모터종류': '듀얼 Nano USM', '방진방적': 'O', '렌즈 손떨방': 'O (5.5스톱)', '신품가(만원)': '419', '업자깡(만원)': '389', '중고 상한(만원)': '365', '중고 하한(만원)': '335', '적용 금액(만원)': '389', '한 줄 평': '이너줌 24-105 F2.8' },
+        { '브랜드/마운트': 'Canon RF', '모델명': 'RF 70-200mm F2.8 L IS USM Z', '발매일': '2024.11', '무게(g)': '1115', '필터구경': '82mm', '렌즈 길이': '199.0mm', '모터종류': '듀얼 Nano USM', '방진방적': 'O', '렌즈 손떨방': 'O (5.5스톱)', '신품가(만원)': '419', '업자깡(만원)': '395', '중고 상한(만원)': '370', '중고 하한(만원)': '345', '적용 금액(만원)': '395', '한 줄 평': '신형 이너줌 망원' },
+        { '브랜드/마운트': 'Canon RF', '모델명': 'RF 100-500mm F4.5-7.1 L IS USM', '발매일': '2020.09', '무게(g)': '1370', '필터구경': '77mm', '렌즈 길이': '207.6mm', '모터종류': '듀얼 Nano USM', '방진방적': 'O', '렌즈 손떨방': 'O (5스톱)', '신품가(만원)': '369', '업자깡(만원)': '335', '중고 상한(만원)': '305', '중고 하한(만원)': '275', '적용 금액(만원)': '305', '한 줄 평': '기동성 좋은 초망원 줌' },
+        { '브랜드/마운트': 'Canon RF', '모델명': 'RF 50mm F1.8 STM', '발매일': '2020.12', '무게(g)': '160', '필터구경': '43mm', '렌즈 길이': '40.5mm', '모터종류': 'STM', '방진방적': 'X', '렌즈 손떨방': 'X', '신품가(만원)': '26', '업자깡(만원)': '24', '중고 상한(만원)': '20', '중고 하한(만원)': '17', '적용 금액(만원)': '26', '한 줄 평': '초경량 가성비 단렌즈' },
+        { '브랜드/마운트': 'Canon RF', '모델명': 'RF 35mm F1.4 L VCM', '발매일': '2024.07', '무게(g)': '555', '필터구경': '67mm', '렌즈 길이': '99.3mm', '모터종류': 'VCM + Nano USM', '방진방적': 'O', '렌즈 손떨방': 'X', '신품가(만원)': '209', '업자깡(만원)': '195', '중고 상한(만원)': '180', '중고 하한(만원)': '165', '적용 금액(만원)': '195', '한 줄 평': '하이브리드 35mm 1.4' },
+        { '브랜드/마운트': 'Nikon Z', '모델명': 'NIKKOR Z 24-70mm f/2.8 S II', '발매일': '2025.09', '무게(g)': '725', '필터구경': '82mm', '렌즈 길이': '121.0mm', '모터종류': 'SSVCM', '방진방적': 'O', '렌즈 손떨방': 'X', '신품가(만원)': '319', '업자깡(만원)': '295', '중고 상한(만원)': '275', '중고 하한(만원)': '255', '적용 금액(만원)': '295', '한 줄 평': '경량 차세대 Z 표준줌' },
+        { '브랜드/마운트': 'Nikon Z', '모델명': 'NIKKOR Z 50mm f/1.2 S', '발매일': '2020.12', '무게(g)': '1090', '필터구경': '82mm', '렌즈 길이': '150.0mm', '모터종류': '멀티 포커스 STM', '방진방적': 'O', '렌즈 손떨방': 'X', '신품가(만원)': '279', '업자깡(만원)': '255', '중고 상한(만원)': '230', '중고 하한(만원)': '205', '적용 금액(만원)': '255', '한 줄 평': '압도적 해상력 S라인 단렌즈' },
+        { '브랜드/마운트': 'Sony FE', '모델명': '소니 FE 70-200mm F2.8 GM OSS II', '발매일': '2021.11', '무게(g)': '1045', '필터구경': '77mm', '렌즈 길이': '200.0mm', '모터종류': 'XD 리니어', '방진방적': 'O', '렌즈 손떨방': 'O (OSS)', '신품가(만원)': '339', '업자깡(만원)': '310', '중고 상한(만원)': '285', '중고 하한(만원)': '260', '적용 금액(만원)': '310', '한 줄 평': '1kg대 GM 망원 줌' },
+        { '브랜드/마운트': 'Sony FE', '모델명': '소니 FE 24-70mm F2.8 GM II', '발매일': '2022.06', '무게(g)': '695', '필터구경': '82mm', '렌즈 길이': '119.9mm', '모터종류': 'XD 리니어', '방진방적': 'O', '렌즈 손떨방': 'X', '신품가(만원)': '289', '업자깡(만원)': '265', '중고 상한(만원)': '245', '중고 하한(만원)': '220', '적용 금액(만원)': '265', '한 줄 평': '초경량 GM 표준줌' },
+        { '브랜드/마운트': 'Lumix L', '모델명': 'LUMIX S 24-60mm F2.8', '발매일': '2025.05', '무게(g)': '544', '필터구경': '77mm', '렌즈 길이': '99.9mm', '모터종류': '듀얼 페이즈 리니어', '방진방적': 'O', '렌즈 손떨방': 'X', '신품가(만원)': '129', '업자깡(만원)': '119', '중고 상한(만원)': '108', '중고 하한(만원)': '98', '적용 금액(만원)': '119', '한 줄 평': '경량 F2.8 표준줌' },
+        { '브랜드/마운트': 'Lumix L', '모델명': 'LUMIX S 35mm F1.8', '발매일': '2021.05', '무게(g)': '296', '필터구경': '67mm', '렌즈 길이': '82.0mm', '모터종류': '리니어', '방진방적': 'O', '렌즈 손떨방': 'X', '신품가(만원)': '79', '업자깡(만원)': '72', '중고 상한(만원)': '62', '중고 하한(만원)': '54', '적용 금액(만원)': '72', '한 줄 평': '동일 규격 밸런스 단렌즈' }
+      ];
+
+      const FALLBACK_ACCESSORIES = [
+        { '분류': '삼각대', '제품명 / 모델': 'Peak Design 트래블 트라이포드 카본', '무게(g)': '1270', '주요 수치 / 규격': '수납 39.1cm / 최대 152.4cm', '가격(원)': '890000', '사용성 메모': '부피가 작아 백팩 수납 최상' },
+        { '분류': '스트랩', '제품명 / 모델': 'Peak Design 슬라이드 라이트', '무게(g)': '104', '주요 수치 / 규격': '폭 32mm / 앵커 링크', '가격(원)': '79000', '사용성 메모': '미러리스 표준 줌 조합에 적합' },
+        { '분류': '메모리', '제품명 / 모델': 'ProGrade CFexpress Type B Gold 512GB', '무게(g)': '10', '주요 수치 / 규격': '읽기 1700MB/s / 쓰기 1500MB/s', '가격(원)': '235000', '사용성 메모': '고속 연사·8K RAW 안정적' },
+        { '분류': '필터', '제품명 / 모델': 'K&F Concept Nano-X 마그네틱 ND64 (82mm)', '무게(g)': '38', '주요 수치 / 규격': '82mm / 6스톱 자석식', '가격(원)': '98000', '사용성 메모': '빠른 탈부착 장노출용' },
+        { '분류': '배터리', '제품명 / 모델': '캐논 정품 LP-E6P 추가 배터리', '무게(g)': '80', '주요 수치 / 규격': '2130mAh / 고출력 지원', '가격(원)': '115000', '사용성 메모': 'R5M2 고속 연사 필수 예비품' },
+        { '분류': '가방', '제품명 / 모델': 'Shimoda Explore V2 25L', '무게(g)': '2000', '주요 수치 / 규격': '25L / 코어유닛 포함', '가격(원)': '420000', '사용성 메모': '등산·장거리 출사 착용감 우수' }
+      ];
+
+      const FALLBACK_ND = [
+        { '스톱 (Stop)': '1스톱', '필터 팩터 표기': 'ND2', '광학 밀도 (OD)': '0.3', '투과율 (빛의 양)': '50%', '주요 촬영 용도': '미세한 노출 조절 및 셔터스피드 1/2 감속' },
+        { '스톱 (Stop)': '2스톱', '필터 팩터 표기': 'ND4', '광학 밀도 (OD)': '0.6', '투과율 (빛의 양)': '25%', '주요 촬영 용도': '흐린 날 개방 조리개 인물 촬영' },
+        { '스톱 (Stop)': '3스톱', '필터 팩터 표기': 'ND8', '광학 밀도 (OD)': '0.9', '투과율 (빛의 양)': '12.5%', '주요 촬영 용도': '맑은 날 F1.4~F2.8 개방 촬영 · 영상 180도 셔터' },
+        { '스톱 (Stop)': '4스톱', '필터 팩터 표기': 'ND16', '광학 밀도 (OD)': '1.2', '투과율 (빛의 양)': '6.25%', '주요 촬영 용도': '강한 직사광선 개방 촬영 · 가벼운 패닝샷' },
+        { '스톱 (Stop)': '5스톱', '필터 팩터 표기': 'ND32', '광학 밀도 (OD)': '1.5', '투과율 (빛의 양)': '3.125%', '주요 촬영 용도': '한낮 영상 셔터스피드 확보 · 일몰 전 물결 표현' },
+        { '스톱 (Stop)': '6스톱', '필터 팩터 표기': 'ND64', '광학 밀도 (OD)': '1.8', '투과율 (빛의 양)': '1.56%', '주요 촬영 용도': '계곡·폭포·일출/일몰 장노출 (가장 범용적)' },
+        { '스톱 (Stop)': '7스톱', '필터 팩터 표기': 'ND128', '광학 밀도 (OD)': '2.1', '투과율 (빛의 양)': '0.78%', '주요 촬영 용도': '밝은 오후 물결·구름 흐름 부드럽게 표현' },
+        { '스톱 (Stop)': '8스톱', '필터 팩터 표기': 'ND256', '광학 밀도 (OD)': '2.4', '투과율 (빛의 양)': '0.39%', '주요 촬영 용도': '주간 해안가 장노출 및 구름 궤적 촬영' },
+        { '스톱 (Stop)': '9스톱', '필터 팩터 표기': 'ND512', '광학 밀도 (OD)': '2.7', '투과율 (빛의 양)': '0.195%', '주요 촬영 용도': '대낮 장노출 · 도심 인파 지우기' },
+        { '스톱 (Stop)': '10스톱', '필터 팩터 표기': 'ND1000', '광학 밀도 (OD)': '3.0', '투과율 (빛의 양)': '0.1%', '주요 촬영 용도': '한낮 초장노출 · 거울 같은 수면 및 구름 궤적' }
+      ];
+
+      function createDefaultKits() {
+        return {
+          A: {
+            bodyIdx: 0,
+            sameMountOnly: true,
+            includeExtraWeight: true,
+            lenses: [
+              { lensIdx: 0, priceBasis: 'sheet' },
+              { lensIdx: 2, priceBasis: 'sheet' }
+            ]
+          },
+          B: {
+            bodyIdx: 4,
+            sameMountOnly: true,
+            includeExtraWeight: true,
+            lenses: [
+              { lensIdx: 6, priceBasis: 'sheet' }
+            ]
+          },
+          C: {
+            bodyIdx: 9,
+            sameMountOnly: true,
+            includeExtraWeight: true,
+            lenses: [
+              { lensIdx: 9, priceBasis: 'sheet' }
+            ]
+          },
+          D: {
+            bodyIdx: 10,
+            sameMountOnly: true,
+            includeExtraWeight: true,
+            lenses: [
+              { lensIdx: 10, priceBasis: 'sheet' }
+            ]
+          }
+        };
+      }
+
+      function loadSavedKits() {
+        const defaults = createDefaultKits();
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_KITS);
+          if (!raw) return defaults;
+          const parsed = JSON.parse(raw);
+          const out = {};
+          KIT_KEYS.forEach(k => {
+            const src = parsed && parsed[k] ? parsed[k] : defaults[k];
+            const lensList = Array.isArray(src.lenses) && src.lenses.length
+              ? src.lenses.slice(0, 5).map(slot => ({
+                  lensIdx: typeof slot.lensIdx === 'number' ? slot.lensIdx : -1,
+                  priceBasis: slot.priceBasis || 'sheet'
+                }))
+              : [{ lensIdx: -1, priceBasis: 'sheet' }];
+            out[k] = {
+              bodyIdx: typeof src.bodyIdx === 'number' ? src.bodyIdx : defaults[k].bodyIdx,
+              sameMountOnly: src.sameMountOnly !== undefined ? Boolean(src.sameMountOnly) : true,
+              includeExtraWeight: src.includeExtraWeight !== undefined ? Boolean(src.includeExtraWeight) : true,
+              lenses: lensList
+            };
+          });
+          return out;
+        } catch (_) {
+          return defaults;
+        }
+      }
+
+      function saveKits() {
+        try {
+          localStorage.setItem(STORAGE_KEY_KITS, JSON.stringify(state.kits));
+        } catch (_) {}
+      }
+
+      const state = {
+        sheetId: localStorage.getItem(STORAGE_KEY_SHEET) || DEFAULT_SHEET_ID,
+        isLive: false,
+        lastUpdated: null,
+        activeTab: 'kits',
+        bodies: FALLBACK_BODIES,
+        lenses: FALLBACK_LENSES,
+        accessories: FALLBACK_ACCESSORIES,
+        ndTable: FALLBACK_ND,
+        kits: loadSavedKits(),
+        bodyCompareIds: [0, 1, 4, 9],
+        lensCompareIds: [0, 1, 2, 5],
+        lensFilterBrand: 'ALL',
+        lensSearch: '',
+        lensFilterWS: false,
+        lensFilterIS: false,
+        lensSort: 'default',
+        accCategory: 'ALL',
+        accSearch: '',
+        accSelected: new Set()
+      };
+
+      // ---- CSV / gviz helpers ----
+      function parseCSV(text) {
+        const rows = [];
+        let row = [];
+        let field = '';
+        let inQuotes = false;
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          const next = text[i + 1];
+          if (inQuotes) {
+            if (ch === '"' && next === '"') { field += '"'; i++; }
+            else if (ch === '"') { inQuotes = false; }
+            else { field += ch; }
+          } else {
+            if (ch === '"') { inQuotes = true; }
+            else if (ch === ',') { row.push(field.trim()); field = ''; }
+            else if (ch === '\r' && next === '\n') { row.push(field.trim()); rows.push(row); row = []; field = ''; i++; }
+            else if (ch === '\n' || ch === '\r') { row.push(field.trim()); rows.push(row); row = []; field = ''; }
+            else { field += ch; }
+          }
+        }
+        if (field.length || row.length) { row.push(field.trim()); rows.push(row); }
+        return rows.filter(r => r.some(c => c !== ''));
+      }
+
+      function csvToObjects(csvText, keywords) {
+        const rows = parseCSV(csvText);
+        if (rows.length < 2) return [];
+        let hIdx = 0;
+        if (keywords && keywords.length) {
+          const found = rows.findIndex(r => keywords.some(k => r.join(' ').includes(k)));
+          if (found !== -1) hIdx = found;
+        }
+        const headers = rows[hIdx].map(h => h.replace(/\s+/g, ' ').trim());
+        const out = [];
+        for (let i = hIdx + 1; i < rows.length; i++) {
+          const r = rows[i];
+          if (!r.some(c => c !== '')) continue;
+          const obj = {};
+          headers.forEach((h, idx) => { if (h) obj[h] = (r[idx] || '').trim(); });
+          out.push(obj);
+        }
+        return out;
+      }
+
+      function escapeHtml(s) {
+        return String(s ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function toNum(v) {
+        if (typeof v === 'number') return isNaN(v) ? 0 : v;
+        if (!v) return 0;
+        const n = parseFloat(String(v).replace(/만원|원|g|kg|mm|fps|만|,/gi, '').replace(/[^0-9.-]/g, ''));
+        return isNaN(n) ? 0 : n;
+      }
+
+      function fmtNum(n) {
+        return isNaN(n) ? '-' : Math.round(n).toLocaleString('ko-KR');
+      }
+
+      function getField(obj, ...keys) {
+        if (!obj) return '';
+        for (const k of keys) {
+          if (obj[k] !== undefined && obj[k] !== '') return obj[k];
+        }
+        const normKeys = Object.keys(obj);
+        for (const k of keys) {
+          const nk = k.replace(/\s+/g, '');
+          const hit = normKeys.find(ok => ok.replace(/\s+/g, '') === nk);
+          if (hit && obj[hit] !== '') return obj[hit];
+        }
+        return '';
+      }
+
+      function getBodyWeight(b, includeExtra = true) {
+        const official = toNum(getField(b, '공식 무게(g)'));
+        const extra = toNum(getField(b, '추가 장비(g)'));
+        if (includeExtra) {
+          const applied = toNum(getField(b, '조합 적용 무게(g)'));
+          return applied > 0 ? applied : official + extra;
+        }
+        return official > 0 ? official : Math.max(0, toNum(getField(b, '조합 적용 무게(g)')) - extra);
+      }
+
+      function getBodyPrice(b) {
+        const p = toNum(getField(b, '적용 가격(만원)'));
+        return p > 0 ? p : toNum(getField(b, '업자깡(만원)', '국내 출시가격(만원)', '중고가격(만원)'));
+      }
+
+      function getLensPrice(l, basis) {
+        if (!l) return 0;
+        if (basis === 'new') return toNum(getField(l, '신품가(만원)', '신품가'));
+        if (basis === 'dealer') return toNum(getField(l, '업자깡(만원)', '업자깡'));
+        if (basis === 'usedHigh') return toNum(getField(l, '중고 상한(만원)', '중고 상한'));
+        if (basis === 'usedLow') return toNum(getField(l, '중고 하한(만원)', '중고 하한'));
+        const p = toNum(getField(l, '적용 금액(만원)', '적용 금액'));
+        return p > 0 ? p : toNum(getField(l, '업자깡(만원)', '업자깡', '신품가(만원)', '신품가'));
+      }
+
+      function extractSheetId(input) {
+        const m = String(input || '').trim().match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+        return m ? m[1] : String(input || '').trim();
+      }
+
+      function brandBadgeHtml(brand) {
+        const b = (brand || '').toLowerCase();
+        let cls = 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700';
+        if (b.includes('canon') || b.includes('rf')) cls = 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800';
+        else if (b.includes('nikon') || b.includes('z')) cls = 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800';
+        else if (b.includes('sony') || b.includes('fe')) cls = 'bg-orange-50 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-800';
+        else if (b.includes('lumix') || b.includes('l')) cls = 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800';
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border ${cls} whitespace-nowrap">${escapeHtml(brand || '기타')}</span>`;
+      }
+
+      // ---- Theme ----
+      function applyTheme(theme) {
+        const isDark = theme === 'dark';
+        document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+        document.documentElement.classList.toggle('dark', isDark);
+        try { localStorage.setItem(STORAGE_KEY_THEME, isDark ? 'dark' : 'light'); } catch (_) {}
+        const icon = document.getElementById('theme-icon');
+        const label = document.getElementById('theme-label');
+        if (icon) icon.textContent = isDark ? '☀️' : '🌙';
+        if (label) label.textContent = isDark ? '라이트모드' : '다크모드';
+      }
+
+      // ---- Live Google Sheets Fetch ----
+      async function fetchTab(sheetId, tabName, keywords) {
+        const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tabName)}`;
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        if (text.trim().startsWith('<!DOCTYPE') || text.trim().startsWith('<html')) {
+          throw new Error('Private sheet');
+        }
+        return csvToObjects(text, keywords);
+      }
+
+      async function loadAllData() {
+        const dot = document.getElementById('sync-dot');
+        const text = document.getElementById('sync-text');
+        const icon = document.getElementById('refresh-icon');
+        icon.classList.add('animate-spin');
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+        text.textContent = '시트 동기화 중...';
+
+        try {
+          const [bodies, lenses, accessories, ndTable] = await Promise.all([
+            fetchTab(state.sheetId, '바디정보', ['바디 모델명', '브랜드']),
+            fetchTab(state.sheetId, '렌즈정보', ['모델명', '필터구경']),
+            fetchTab(state.sheetId, '액세서리', ['제품명', '분류']),
+            fetchTab(state.sheetId, 'ND 필터 활용표', ['스톱', '필터 팩터'])
+          ]);
+
+          const validBodies = bodies.filter(r => getField(r, '바디 모델명'));
+          const validLenses = lenses.filter(r => getField(r, '모델명'));
+          const validAcc = accessories.filter(r => getField(r, '제품명 / 모델', '제품명'));
+          const validNd = ndTable.filter(r => getField(r, '스톱 (Stop)', '스톱'));
+
+          if (!validBodies.length && !validLenses.length) throw new Error('Empty');
+
+          state.bodies = validBodies.length ? validBodies : FALLBACK_BODIES;
+          state.lenses = validLenses.length ? validLenses : FALLBACK_LENSES;
+          state.accessories = validAcc.length ? validAcc : FALLBACK_ACCESSORIES;
+          state.ndTable = validNd.length ? validNd : FALLBACK_ND;
+          state.isLive = true;
+          state.lastUpdated = new Date();
+
+          const stamp = state.lastUpdated.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+          text.textContent = `실시간 연동 · ${stamp}`;
+        } catch (err) {
+          state.bodies = FALLBACK_BODIES;
+          state.lenses = FALLBACK_LENSES;
+          state.accessories = FALLBACK_ACCESSORIES;
+          state.ndTable = FALLBACK_ND;
+          state.isLive = false;
+          dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+          text.textContent = '샘플 데이터 (시트 공개 확인)';
+        } finally {
+          icon.classList.remove('animate-spin');
+          normalizeIndices();
+          renderAll();
+        }
+      }
+
+      function normalizeIndices() {
+        const bLen = state.bodies.length;
+        const lLen = state.lenses.length;
+        KIT_KEYS.forEach(k => {
+          if (state.kits[k].bodyIdx >= bLen || state.kits[k].bodyIdx < 0) state.kits[k].bodyIdx = 0;
+          if (!Array.isArray(state.kits[k].lenses) || !state.kits[k].lenses.length) {
+            state.kits[k].lenses = [{ lensIdx: -1, priceBasis: 'sheet' }];
+          }
+          state.kits[k].lenses = state.kits[k].lenses.slice(0, 5).map(slot => ({
+            lensIdx: slot.lensIdx >= lLen ? -1 : slot.lensIdx,
+            priceBasis: slot.priceBasis || 'sheet'
+          }));
+        });
+        state.bodyCompareIds = state.bodyCompareIds.map((idx, i) => (idx < bLen ? idx : (i < bLen ? i : -1)));
+        state.lensCompareIds = state.lensCompareIds.map((idx, i) => (idx < lLen ? idx : (i < lLen ? i : -1)));
+      }
+
+      // ---- Tab 1: 조합비교 (4 Kits: A, B, C, D) ----
+      function calcKit(key) {
+        const kit = state.kits[key];
+        const body = state.bodies[kit.bodyIdx] || null;
+        const includeExtra = kit.includeExtraWeight !== false;
+        const bodyWeight = body ? getBodyWeight(body, includeExtra) : 0;
+        const bodyPrice = body ? getBodyPrice(body) : 0;
+        let lensWeight = 0;
+        let lensPrice = 0;
+        let lensCount = 0;
+        kit.lenses.forEach(slot => {
+          if (slot.lensIdx >= 0 && state.lenses[slot.lensIdx]) {
+            const l = state.lenses[slot.lensIdx];
+            lensWeight += toNum(getField(l, '무게(g)', '무게'));
+            lensPrice += getLensPrice(l, slot.priceBasis);
+            lensCount++;
+          }
+        });
+        return {
+          bodyName: body ? getField(body, '바디 모델명') : '미선택',
+          bodyBrand: body ? getField(body, '브랜드/마운트') : '',
+          bodyWeight,
+          bodyPrice,
+          lensWeight,
+          lensPrice,
+          lensCount,
+          totalWeight: bodyWeight + lensWeight,
+          totalPrice: bodyPrice + lensPrice
+        };
+      }
+
+      function renderSvgBarChart(containerId, title, unit, items, valueKey, isDark) {
+        const maxVal = Math.max(...items.map(it => it.value), 1);
+        const svgWidth = 520;
+        const rowH = 38;
+        const labelW = 68;
+        const rightW = 84;
+        const barAreaW = svgWidth - labelW - rightW;
+        const height = items.length * rowH + 12;
+
+        const bars = items.map((it, idx) => {
+          const y = idx * rowH + 10;
+          const pct = Math.max(0, Math.min(1, it.value / maxVal));
+          const w = Math.round(pct * barAreaW);
+          const fill = isDark ? it.darkHex : it.hex;
+          const textColor = isDark ? '#e2e8f0' : '#0f172a';
+          const trackColor = isDark ? '#1e293b' : '#f1f5f9';
+          return `
+            <text x="0" y="${y + 16}" fill="${textColor}" font-size="12" font-weight="700">${escapeHtml(it.label)}</text>
+            <rect x="${labelW}" y="${y + 4}" width="${barAreaW}" height="18" rx="6" fill="${trackColor}" />
+            <rect x="${labelW}" y="${y + 4}" width="${w}" height="18" rx="6" fill="${fill}" />
+            <text x="${svgWidth}" y="${y + 17}" text-anchor="end" fill="${textColor}" font-size="12" font-weight="700">${fmtNum(it.value)} ${unit}</text>
+          `;
+        }).join('');
+
+        document.getElementById(containerId);
+        return `
+          <div class="space-y-2">
+            <div class="text-xs font-bold text-slate-600 dark:text-slate-300">${escapeHtml(title)}</div>
+            <svg viewBox="0 0 ${svgWidth} ${height}" class="w-full h-auto overflow-visible" role="img" aria-label="${escapeHtml(title)}">
+              ${bars}
+            </svg>
+          </div>
+        `;
+      }
+
+      function renderKitsTab() {
+        const stats = {};
+        KIT_KEYS.forEach(k => { stats[k] = calcKit(k); });
+        const base = stats.A;
+        const isDark = document.documentElement.classList.contains('dark');
+
+        // Summary table rows
+        document.getElementById('kits-summary-tbody').innerHTML = KIT_KEYS.map(k => {
+          const s = stats[k];
+          const meta = KIT_META[k];
+          const dw = s.totalWeight - base.totalWeight;
+          const dp = s.totalPrice - base.totalPrice;
+          const dwCls = k === 'A' ? 'text-slate-400' : (dw < 0 ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : dw > 0 ? 'text-rose-600 dark:text-rose-400 font-semibold' : 'text-slate-500');
+          const dpCls = k === 'A' ? 'text-slate-400' : (dp < 0 ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : dp > 0 ? 'text-rose-600 dark:text-rose-400 font-semibold' : 'text-slate-500');
+
+          return `
+            <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+              <td class="py-3 px-4 whitespace-nowrap">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold ${meta.badgeCls}">${meta.label}</span>
+              </td>
+              <td class="py-3 px-4">
+                <div class="flex items-center gap-2">
+                  ${s.bodyBrand ? brandBadgeHtml(s.bodyBrand) : ''}
+                  <span class="text-xs font-bold text-slate-900 dark:text-white">${escapeHtml(s.bodyName)}</span>
+                </div>
+              </td>
+              <td class="py-3 px-4 text-center text-xs font-semibold tabular-nums">${s.lensCount}개</td>
+              <td class="py-3 px-4 text-right text-xs font-bold tabular-nums">${fmtNum(s.totalWeight)} g</td>
+              <td class="py-3 px-4 text-right text-xs font-bold text-[#E64815] dark:text-[#FFD400] tabular-nums">${fmtNum(s.totalPrice)} 만원</td>
+              <td class="py-3 px-4 text-right text-xs tabular-nums ${dwCls}">${k === 'A' ? '기준' : `${dw > 0 ? '+' : ''}${fmtNum(dw)} g`}</td>
+              <td class="py-3 px-4 text-right text-xs tabular-nums ${dpCls}">${k === 'A' ? '기준' : `${dp > 0 ? '+' : ''}${fmtNum(dp)} 만원`}</td>
+            </tr>
+          `;
+        }).join('');
+
+        // SVG Bar Charts
+        const chartItems = KIT_KEYS.map(k => ({
+          label: KIT_META[k].label,
+          value: stats[k].totalWeight,
+          hex: KIT_META[k].barHex,
+          darkHex: KIT_META[k].darkBarHex
+        }));
+        const priceItems = KIT_KEYS.map(k => ({
+          label: KIT_META[k].label,
+          value: stats[k].totalPrice,
+          hex: KIT_META[k].barHex,
+          darkHex: KIT_META[k].darkBarHex
+        }));
+        document.getElementById('kits-svg-chart').innerHTML =
+          renderSvgBarChart('svg-weight', '조합별 총 무게 비교', 'g', chartItems, 'weight', isDark) +
+          renderSvgBarChart('svg-price', '조합별 총 가격 비교', '만원', priceItems, 'price', isDark);
+
+        KIT_KEYS.forEach(k => renderKitPanel(k, stats[k]));
+      }
+
+      function renderKitPanel(key, stat) {
+        const panel = document.getElementById(`kit-panel-${key}`);
+        const kit = state.kits[key];
+        const meta = KIT_META[key];
+        const body = state.bodies[kit.bodyIdx] || null;
+        const bodyBrand = body ? getField(body, '브랜드/마운트') : '';
+        const extraWeight = body ? toNum(getField(body, '추가 장비(g)')) : 0;
+
+        const bodyOpts = state.bodies.map((b, i) =>
+          `<option value="${i}" ${i === kit.bodyIdx ? 'selected' : ''}>[${escapeHtml(getField(b, '브랜드/마운트'))}] ${escapeHtml(getField(b, '바디 모델명'))}</option>`
+        ).join('');
+
+        const slotsHtml = kit.lenses.map((slot, sIdx) => {
+          const lensOpts = state.lenses
+            .map((l, i) => ({ l, i }))
+            .filter(({ l, i }) => !kit.sameMountOnly || !bodyBrand || getField(l, '브랜드/마운트') === bodyBrand || i === slot.lensIdx)
+            .map(({ l, i }) => `<option value="${i}" ${i === slot.lensIdx ? 'selected' : ''}>${kit.sameMountOnly ? '' : `[${escapeHtml(getField(l, '브랜드/마운트'))}] `}${escapeHtml(getField(l, '모델명'))}</option>`)
+            .join('');
+          const selected = slot.lensIdx >= 0 ? state.lenses[slot.lensIdx] : null;
+          const lPrice = selected ? getLensPrice(selected, slot.priceBasis) : 0;
+          const lWeight = selected ? toNum(getField(selected, '무게(g)', '무게')) : 0;
+
+          return `
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold text-slate-500">렌즈 ${sIdx + 1}</span>
+                <div class="flex items-center gap-2">
+                  ${selected ? `<span class="tabular-nums text-slate-600 dark:text-slate-300">${fmtNum(lWeight)}g · ${fmtNum(lPrice)}만</span>` : '<span class="text-slate-400">미선택</span>'}
+                  ${kit.lenses.length > 1 ? `<button type="button" data-kit-remove="${key}:${sIdx}" class="text-rose-500 hover:text-rose-700 font-semibold" title="렌즈 슬롯 삭제">삭제</button>` : ''}
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <select data-kit-lens="${key}:${sIdx}" class="sm:col-span-8 px-2.5 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
+                  <option value="-1">-- 렌즈 선택 안 함 --</option>
+                  ${lensOpts}
+                </select>
+                <select data-kit-price="${key}:${sIdx}" class="sm:col-span-4 px-2.5 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
+                  <option value="sheet" ${slot.priceBasis === 'sheet' ? 'selected' : ''}>시트 적용가</option>
+                  <option value="new" ${slot.priceBasis === 'new' ? 'selected' : ''}>신품가</option>
+                  <option value="dealer" ${slot.priceBasis === 'dealer' ? 'selected' : ''}>업자깡</option>
+                  <option value="usedHigh" ${slot.priceBasis === 'usedHigh' ? 'selected' : ''}>중고 상한</option>
+                  <option value="usedLow" ${slot.priceBasis === 'usedLow' ? 'selected' : ''}>중고 하한</option>
+                </select>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        panel.innerHTML = `
+          <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70 dark:bg-slate-900/50">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-bold ${meta.badgeCls}">${meta.label}</span>
+              ${bodyBrand ? brandBadgeHtml(bodyBrand) : ''}
+            </div>
+            <div class="flex items-center gap-3 text-xs">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                <input type="checkbox" data-kit-extra="${key}" ${kit.includeExtraWeight !== false ? 'checked' : ''} class="rounded" />
+                <span>추가장비(${fmtNum(extraWeight)}g)</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                <input type="checkbox" data-kit-mount="${key}" ${kit.sameMountOnly ? 'checked' : ''} class="rounded" />
+                <span>동일 마운트</span>
+              </label>
+            </div>
+          </div>
+          <div class="p-5 space-y-4 flex-1">
+            <div>
+              <label class="block text-xs font-bold mb-1.5">바디 선택</label>
+              <select data-kit-body="${key}" class="w-full px-3 py-2.5 text-sm font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">${bodyOpts}</select>
+              <div class="mt-2 flex justify-between text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                <span>바디 무게: <strong class="text-slate-800 dark:text-slate-200">${fmtNum(stat.bodyWeight)}g</strong></span>
+                <span>바디 가격: <strong class="text-slate-800 dark:text-slate-200">${fmtNum(stat.bodyPrice)}만원</strong></span>
+              </div>
+            </div>
+            <div class="space-y-2">
+              <div class="flex items-center justify-between text-xs font-bold">
+                <span>렌즈 구성 (${kit.lenses.length}/5)</span>
+                ${kit.lenses.length < 5 ? `<button type="button" data-kit-add="${key}" class="text-[#E64815] hover:underline font-semibold">+ 렌즈 추가</button>` : '<span class="text-slate-400 font-normal">최대 5개</span>'}
+              </div>
+              ${slotsHtml}
+            </div>
+          </div>
+          <div class="px-5 py-3.5 bg-slate-900 dark:bg-slate-950 text-white flex items-center justify-between text-xs">
+            <div><span class="text-slate-400">총 무게</span><div class="text-sm font-bold tabular-nums">${fmtNum(stat.totalWeight)} g</div></div>
+            <div class="text-right"><span class="text-slate-400">총 가격</span><div class="text-sm font-bold text-[#FFD400] tabular-nums">${fmtNum(stat.totalPrice)} 만원</div></div>
+          </div>
+        `;
+
+        panel.querySelector(`[data-kit-body="${key}"]`).addEventListener('change', e => {
+          state.kits[key].bodyIdx = parseInt(e.target.value, 10);
+          saveKits();
+          renderKitsTab();
+        });
+        panel.querySelector(`[data-kit-extra="${key}"]`).addEventListener('change', e => {
+          state.kits[key].includeExtraWeight = e.target.checked;
+          saveKits();
+          renderKitsTab();
+        });
+        panel.querySelector(`[data-kit-mount="${key}"]`).addEventListener('change', e => {
+          state.kits[key].sameMountOnly = e.target.checked;
+          saveKits();
+          renderKitsTab();
+        });
+        const addBtn = panel.querySelector(`[data-kit-add="${key}"]`);
+        if (addBtn) {
+          addBtn.addEventListener('click', () => {
+            if (state.kits[key].lenses.length < 5) {
+              state.kits[key].lenses.push({ lensIdx: -1, priceBasis: 'sheet' });
+              saveKits();
+              renderKitsTab();
+            }
+          });
+        }
+        panel.querySelectorAll(`[data-kit-remove^="${key}:"]`).forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = parseInt(btn.dataset.kitRemove.split(':')[1], 10);
+            if (state.kits[key].lenses.length > 1) {
+              state.kits[key].lenses.splice(idx, 1);
+              saveKits();
+              renderKitsTab();
+            }
+          });
+        });
+        panel.querySelectorAll(`[data-kit-lens^="${key}:"]`).forEach(sel => {
+          sel.addEventListener('change', () => {
+            const idx = parseInt(sel.dataset.kitLens.split(':')[1], 10);
+            state.kits[key].lenses[idx].lensIdx = parseInt(sel.value, 10);
+            saveKits();
+            renderKitsTab();
+          });
+        });
+        panel.querySelectorAll(`[data-kit-price^="${key}:"]`).forEach(sel => {
+          sel.addEventListener('change', () => {
+            const idx = parseInt(sel.dataset.kitPrice.split(':')[1], 10);
+            state.kits[key].lenses[idx].priceBasis = sel.value;
+            saveKits();
+            renderKitsTab();
+          });
+        });
+      }
+
+      // ---- Tab 2: 바디비교 ----
+      function renderBodiesTab() {
+        const selEl = document.getElementById('body-compare-selectors');
+        selEl.innerHTML = state.bodyCompareIds.map((bIdx, sIdx) => {
+          const opts = state.bodies.map((b, i) =>
+            `<option value="${i}" ${i === bIdx ? 'selected' : ''}>[${escapeHtml(getField(b, '브랜드/마운트'))}] ${escapeHtml(getField(b, '바디 모델명'))}</option>`
+          ).join('');
+          return `<div><label class="block text-[11px] font-semibold text-slate-500 mb-1">바디 ${sIdx + 1}</label><select data-b-cmp="${sIdx}" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900"><option value="-1">-- 미선택 --</option>${opts}</select></div>`;
+        }).join('');
+        selEl.querySelectorAll('[data-b-cmp]').forEach(sel => {
+          sel.addEventListener('change', () => {
+            state.bodyCompareIds[parseInt(sel.dataset.bCmp, 10)] = parseInt(sel.value, 10);
+            renderBodiesTab();
+          });
+        });
+
+        const selected = state.bodyCompareIds.map(i => (i >= 0 ? state.bodies[i] : null));
+        document.getElementById('body-compare-thead').innerHTML = `
+          <tr>
+            <th class="py-3.5 px-4 text-xs font-bold text-slate-500 w-44">항목</th>
+            ${selected.map(b => `<th class="py-3.5 px-4 align-top">${b ? `<div class="space-y-1">${brandBadgeHtml(getField(b, '브랜드/마운트'))}<div class="text-sm font-bold">${escapeHtml(getField(b, '바디 모델명'))}</div></div>` : '<span class="text-xs text-slate-400">미선택</span>'}</th>`).join('')}
+          </tr>
+        `;
+
+        const rows = [
+          { label: '센서 규격', key: '센서 규격' },
+          { label: '출시일', key: '국내 출시일' },
+          { label: '조합 적용 무게', key: '__w', mode: 'min' },
+          { label: '적용 가격', key: '__p', mode: 'min' },
+          { label: '유효 화소(만)', key: '유효 화소(만)', mode: 'max', suffix: '만' },
+          { label: '센서', key: '센서' },
+          { label: '센서 리드아웃', key: '센서 리드아웃(RAW)' },
+          { label: '전자식 연사', key: '전자식 RAW 연사(fps)', suffix: 'fps' },
+          { label: '기계식 연사', key: '기계식 RAW 연사(fps)', suffix: 'fps' },
+          { label: '전자 셔터', key: '전자식 셔터속도' },
+          { label: 'EVF', key: '전자식 뷰파인더' },
+          { label: '배터리', key: '배터리 종류' },
+          { label: '카드 슬롯', key: '메모리 카드 슬롯' },
+          { label: '메모', key: '메모' }
+        ];
+
+        document.getElementById('body-compare-tbody').innerHTML = rows.map(r => {
+          const vals = selected.map(b => !b ? null : r.key === '__w' ? getBodyWeight(b) : r.key === '__p' ? getBodyPrice(b) : getField(b, r.key));
+          let best = null;
+          if (r.mode) {
+            const nums = vals.map(v => v !== null ? toNum(v) : 0).filter(n => n > 0);
+            if (nums.length > 1) best = r.mode === 'min' ? Math.min(...nums) : Math.max(...nums);
+          }
+          return `
+            <tr>
+              <td class="py-2.5 px-4 text-xs font-semibold text-slate-600 dark:text-slate-400">${escapeHtml(r.label)}</td>
+              ${vals.map(v => {
+                if (v === null || v === '') return '<td class="py-2.5 px-4 text-xs text-slate-400">-</td>';
+                const num = toNum(v);
+                const isBest = best !== null && num === best && num > 0;
+                const txt = r.key === '__w' ? `${fmtNum(v)} g` : r.key === '__p' ? `${fmtNum(v)} 만원` : escapeHtml(v) + (r.suffix && !String(v).includes(r.suffix) && num > 0 ? ` ${r.suffix}` : '');
+                const badge = isBest ? (r.mode === 'min' ? '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">최저</span>' : '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">최고</span>') : '';
+                return `<td class="py-2.5 px-4 text-xs ${r.mode ? 'font-bold tabular-nums' : ''}">${txt}${badge}</td>`;
+              }).join('')}
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // ---- Tab 3: 렌즈스펙비교 ----
+      function renderLensesTab() {
+        const selEl = document.getElementById('lens-compare-selectors');
+        selEl.innerHTML = state.lensCompareIds.map((lIdx, sIdx) => {
+          const opts = state.lenses.map((l, i) =>
+            `<option value="${i}" ${i === lIdx ? 'selected' : ''}>[${escapeHtml(getField(l, '브랜드/마운트'))}] ${escapeHtml(getField(l, '모델명'))}</option>`
+          ).join('');
+          return `<div><label class="block text-[11px] font-semibold text-slate-500 mb-1">렌즈 ${sIdx + 1}</label><select data-l-cmp="${sIdx}" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900"><option value="-1">-- 미선택 --</option>${opts}</select></div>`;
+        }).join('');
+        selEl.querySelectorAll('[data-l-cmp]').forEach(sel => {
+          sel.addEventListener('change', () => {
+            state.lensCompareIds[parseInt(sel.dataset.lCmp, 10)] = parseInt(sel.value, 10);
+            renderLensesTab();
+          });
+        });
+
+        const selected = state.lensCompareIds.map(i => (i >= 0 ? state.lenses[i] : null));
+        document.getElementById('lens-compare-thead').innerHTML = `
+          <tr>
+            <th class="py-3 px-3 text-xs font-bold text-slate-500 w-36">항목</th>
+            ${selected.map(l => `<th class="py-3 px-3 align-top">${l ? `<div class="space-y-1">${brandBadgeHtml(getField(l, '브랜드/마운트'))}<div class="text-xs font-bold">${escapeHtml(getField(l, '모델명'))}</div></div>` : '<span class="text-xs text-slate-400">미선택</span>'}</th>`).join('')}
+          </tr>
+        `;
+        const rows = [
+          { label: '발매일', keys: ['발매일'] },
+          { label: '무게(g)', keys: ['무게(g)', '무게'], suffix: 'g' },
+          { label: '필터구경', keys: ['필터구경'] },
+          { label: '길이', keys: ['렌즈 길이'] },
+          { label: '모터', keys: ['모터종류'] },
+          { label: '방진방적', keys: ['방진방적'] },
+          { label: '손떨방', keys: ['렌즈 손떨방', '손떨방'] },
+          { label: '신품가', keys: ['신품가(만원)', '신품가'], suffix: '만원' },
+          { label: '업자깡', keys: ['업자깡(만원)', '업자깡'], suffix: '만원' },
+          { label: '중고 상한', keys: ['중고 상한(만원)', '중고 상한'], suffix: '만원' },
+          { label: '중고 하한', keys: ['중고 하한(만원)', '중고 하한'], suffix: '만원' },
+          { label: '적용가', keys: ['적용 금액(만원)', '적용 금액'], suffix: '만원', bold: true },
+          { label: '한 줄 평', keys: ['한 줄 평'] }
+        ];
+        document.getElementById('lens-compare-tbody').innerHTML = rows.map(r => `
+          <tr>
+            <td class="py-2.5 px-3 text-xs font-semibold text-slate-600 dark:text-slate-400">${escapeHtml(r.label)}</td>
+            ${selected.map(l => {
+              if (!l) return '<td class="py-2.5 px-3 text-xs text-slate-400">-</td>';
+              const v = getField(l, ...r.keys);
+              if (!v) return '<td class="py-2.5 px-3 text-xs text-slate-400">-</td>';
+              const txt = r.suffix && !String(v).includes(r.suffix) && toNum(v) > 0 ? `${fmtNum(toNum(v))} ${r.suffix}` : escapeHtml(v);
+              return `<td class="py-2.5 px-3 text-xs ${r.bold ? 'font-bold tabular-nums' : ''}">${txt}</td>`;
+            }).join('')}
+          </tr>
+        `).join('');
+
+        // Full list
+        const brands = ['ALL', ...Array.from(new Set(state.lenses.map(l => getField(l, '브랜드/마운트')).filter(Boolean)))];
+        const pills = document.getElementById('lens-brand-pills');
+        pills.innerHTML = brands.map(b => `<button type="button" data-l-brand="${escapeHtml(b)}" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${state.lensFilterBrand === b ? 'bg-slate-900 dark:bg-[#E64815] text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${b === 'ALL' ? '전체' : escapeHtml(b)}</button>`).join('');
+        pills.querySelectorAll('[data-l-brand]').forEach(btn => {
+          btn.addEventListener('click', () => { state.lensFilterBrand = btn.dataset.lBrand; renderLensesTab(); });
+        });
+
+        let list = state.lenses.filter(l => {
+          if (state.lensFilterBrand !== 'ALL' && getField(l, '브랜드/마운트') !== state.lensFilterBrand) return false;
+          if (state.lensSearch) {
+            const q = state.lensSearch.toLowerCase();
+            if (!`${getField(l, '모델명')} ${getField(l, '모터종류')} ${getField(l, '한 줄 평')}`.toLowerCase().includes(q)) return false;
+          }
+          if (state.lensFilterWS && ['X', '-', '없음', ''].includes(getField(l, '방진방적').toUpperCase())) return false;
+          if (state.lensFilterIS && ['X', '-', '없음', ''].includes(getField(l, '렌즈 손떨방', '손떨방').toUpperCase())) return false;
+          return true;
+        });
+
+        if (state.lensSort === 'weight-asc') list.sort((a, b) => toNum(getField(a, '무게(g)', '무게')) - toNum(getField(b, '무게(g)', '무게')));
+        if (state.lensSort === 'weight-desc') list.sort((a, b) => toNum(getField(b, '무게(g)', '무게')) - toNum(getField(a, '무게(g)', '무게')));
+        if (state.lensSort === 'price-asc') list.sort((a, b) => getLensPrice(a, 'sheet') - getLensPrice(b, 'sheet'));
+        if (state.lensSort === 'price-desc') list.sort((a, b) => getLensPrice(b, 'sheet') - getLensPrice(a, 'sheet'));
+
+        document.getElementById('lens-db-count').textContent = `${list.length}개 렌즈`;
+        document.getElementById('lens-db-tbody').innerHTML = list.map(l => `
+          <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+            <td class="py-3 px-3">${brandBadgeHtml(getField(l, '브랜드/마운트'))}</td>
+            <td class="py-3 px-3 text-xs font-semibold">${escapeHtml(getField(l, '모델명'))}</td>
+            <td class="py-3 px-3 text-xs text-right tabular-nums">${fmtNum(toNum(getField(l, '무게(g)', '무게')))}g</td>
+            <td class="py-3 px-3 text-xs text-center">${escapeHtml(getField(l, '필터구경') || '-')}</td>
+            <td class="py-3 px-3 text-xs text-center">${escapeHtml(getField(l, '렌즈 길이') || '-')}</td>
+            <td class="py-3 px-3 text-xs text-center">${escapeHtml(getField(l, '방진방적') || '-')}</td>
+            <td class="py-3 px-3 text-xs text-center">${escapeHtml(getField(l, '렌즈 손떨방', '손떨방') || '-')}</td>
+            <td class="py-3 px-3 text-xs text-right text-slate-500 tabular-nums">${fmtNum(toNum(getField(l, '신품가(만원)', '신품가')))}만</td>
+            <td class="py-3 px-3 text-xs text-right font-bold tabular-nums">${fmtNum(getLensPrice(l, 'sheet'))}만</td>
+            <td class="py-3 px-3 text-xs text-slate-500">${escapeHtml(getField(l, '한 줄 평'))}</td>
+          </tr>
+        `).join('');
+      }
+
+      // ---- Tab 4: 액세서리 ----
+      function renderAccessoriesTab() {
+        const cats = ['ALL', ...Array.from(new Set(state.accessories.map(a => getField(a, '분류')).filter(Boolean)))];
+        const pills = document.getElementById('acc-category-pills');
+        pills.innerHTML = cats.map(c => `<button type="button" data-acc-c="${escapeHtml(c)}" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${state.accCategory === c ? 'bg-slate-900 dark:bg-[#E64815] text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${c === 'ALL' ? '전체' : escapeHtml(c)}</button>`).join('');
+        pills.querySelectorAll('[data-acc-c]').forEach(btn => {
+          btn.addEventListener('click', () => { state.accCategory = btn.dataset.accC; renderAccessoriesTab(); });
+        });
+
+        const rows = state.accessories.map((item, idx) => ({ item, idx })).filter(({ item }) => {
+          if (state.accCategory !== 'ALL' && getField(item, '분류') !== state.accCategory) return false;
+          if (state.accSearch) {
+            const q = state.accSearch.toLowerCase();
+            if (!`${getField(item, '분류')} ${getField(item, '제품명 / 모델', '제품명')} ${getField(item, '사용성 메모')}`.toLowerCase().includes(q)) return false;
+          }
+          return true;
+        });
+
+        document.getElementById('acc-count-badge').textContent = `${rows.length}개 항목`;
+        const tbody = document.getElementById('acc-tbody');
+        tbody.innerHTML = rows.map(({ item, idx }) => {
+          const checked = state.accSelected.has(idx);
+          return `
+            <tr class="${checked ? 'bg-orange-50/50 dark:bg-orange-950/20' : ''}">
+              <td class="py-3 px-3 text-center"><input type="checkbox" data-acc-i="${idx}" ${checked ? 'checked' : ''} class="w-4 h-4 rounded cursor-pointer" /></td>
+              <td class="py-3 px-3 text-xs"><span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-semibold">${escapeHtml(getField(item, '분류') || '기타')}</span></td>
+              <td class="py-3 px-3 text-xs font-semibold">${escapeHtml(getField(item, '제품명 / 모델', '제품명'))}</td>
+              <td class="py-3 px-3 text-xs text-right tabular-nums">${fmtNum(toNum(getField(item, '무게(g)')))}g</td>
+              <td class="py-3 px-3 text-xs text-slate-500">${escapeHtml(getField(item, '주요 수치 / 규격'))}</td>
+              <td class="py-3 px-3 text-xs text-right font-bold tabular-nums">${fmtNum(toNum(getField(item, '가격(원)')))}원</td>
+              <td class="py-3 px-3 text-xs text-slate-500">${escapeHtml(getField(item, '사용성 메모'))}</td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.querySelectorAll('[data-acc-i]').forEach(cb => {
+          cb.addEventListener('change', () => {
+            const i = parseInt(cb.dataset.accI, 10);
+            if (cb.checked) state.accSelected.add(i); else state.accSelected.delete(i);
+            updateAccTotals();
+            renderAccessoriesTab();
+          });
+        });
+        updateAccTotals();
+      }
+
+      function updateAccTotals() {
+        let w = 0, p = 0;
+        state.accSelected.forEach(i => {
+          const item = state.accessories[i];
+          if (item) { w += toNum(getField(item, '무게(g)')); p += toNum(getField(item, '가격(원)')); }
+        });
+        document.getElementById('acc-selected-count').textContent = `${state.accSelected.size}개`;
+        document.getElementById('acc-selected-weight').textContent = `${fmtNum(w)} g`;
+        document.getElementById('acc-selected-price').textContent = `${fmtNum(p)} 원`;
+      }
+
+      // ---- Tab 5: ND 필터 계산기 ----
+      function parseNdStop(row, idx) {
+        const stopText = getField(row, '스톱 (Stop)', '스톱');
+        const factorText = getField(row, '필터 팩터 표기');
+        const stopMatch = stopText.match(/(\d+(\.\d+)?)/);
+        if (stopMatch) return { stops: parseFloat(stopMatch[1]), label: `${stopText} (${factorText || `ND${Math.pow(2, parseFloat(stopMatch[1]))}`})` };
+        const ndMatch = factorText.match(/(\d+)/);
+        if (ndMatch) {
+          const stops = Math.max(1, Math.round(Math.log2(parseInt(ndMatch[1], 10))));
+          return { stops, label: `${factorText} (${stops}스톱)` };
+        }
+        return { stops: idx + 1, label: stopText || `ND ${idx + 1}` };
+      }
+
+      function updateNdCalc() {
+        const base = parseFloat(document.getElementById('nd-base-shutter').value) || 0.004;
+        const stops = parseFloat(document.getElementById('nd-stop-select').value) || 1;
+        const factor = Math.pow(2, stops);
+        const sec = base * factor;
+        let out = '';
+        if (sec < 1) out = `1/${Math.round(1 / sec)} 초 (${sec.toFixed(3)}초)`;
+        else if (sec < 60) out = `${sec >= 10 ? sec.toFixed(1) : sec.toFixed(2)} 초`;
+        else out = `${Math.floor(sec / 60)}분 ${Math.round(sec % 60)}초`;
+        document.getElementById('nd-calc-result').textContent = out;
+        document.getElementById('nd-calc-sub').textContent = `광량 ${fmtNum(factor)}배 감소 (2^${stops})`;
+      }
+
+      function renderNdTab() {
+        const sel = document.getElementById('nd-stop-select');
+        const prev = sel.value;
+        const parsed = state.ndTable.map((r, i) => parseNdStop(r, i));
+        sel.innerHTML = parsed.map(p => `<option value="${p.stops}">${escapeHtml(p.label)}</option>`).join('');
+        if (prev && Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
+        else if (parsed.length > 2) sel.selectedIndex = Math.min(2, parsed.length - 1);
+
+        document.getElementById('nd-table-tbody').innerHTML = state.ndTable.map(r => `
+          <tr>
+            <td class="py-3 px-4 text-xs font-bold">${escapeHtml(getField(r, '스톱 (Stop)', '스톱'))}</td>
+            <td class="py-3 px-4 text-xs font-semibold text-[#E64815] dark:text-orange-300">${escapeHtml(getField(r, '필터 팩터 표기'))}</td>
+            <td class="py-3 px-4 text-xs tabular-nums">${escapeHtml(getField(r, '광학 밀도 (OD)'))}</td>
+            <td class="py-3 px-4 text-xs tabular-nums">${escapeHtml(getField(r, '투과율 (빛의 양)'))}</td>
+            <td class="py-3 px-4 text-xs text-slate-500">${escapeHtml(getField(r, '주요 촬영 용도'))}</td>
+          </tr>
+        `).join('');
+        updateNdCalc();
+      }
+
+      // ---- Navigation & Modal ----
+      function switchTab(tab, updateHash = true) {
+        const valid = ['kits', 'bodies', 'lenses', 'accessories', 'nd'];
+        if (!valid.includes(tab)) tab = 'kits';
+        state.activeTab = tab;
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById(`tab-${tab}`).classList.remove('hidden');
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+        if (updateHash && window.location.hash !== `#${tab}`) {
+          try { history.replaceState(null, '', `#${tab}`); } catch (_) {}
+        }
+      }
+
+      function renderAll() {
+        renderKitsTab();
+        renderBodiesTab();
+        renderLensesTab();
+        renderAccessoriesTab();
+        renderNdTab();
+      }
+
+      function openModal() {
+        document.getElementById('input-sheet-id').value = state.sheetId;
+        document.getElementById('modal-feedback').classList.add('hidden');
+        const m = document.getElementById('settings-modal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+
+      function closeModal() {
+        const m = document.getElementById('settings-modal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      }
+
+      function bindEvents() {
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+        window.addEventListener('hashchange', () => {
+          const h = window.location.hash.replace('#', '');
+          if (h) switchTab(h, false);
+        });
+
+        document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+          const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          applyTheme(next);
+          if (state.activeTab === 'kits') renderKitsTab();
+        });
+
+        document.getElementById('btn-refresh').addEventListener('click', () => loadAllData());
+        document.getElementById('btn-open-settings').addEventListener('click', openModal);
+        document.getElementById('sync-status-pill').addEventListener('click', openModal);
+        document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+        document.getElementById('btn-cancel-modal').addEventListener('click', closeModal);
+        document.getElementById('settings-modal').addEventListener('click', e => { if (e.target.id === 'settings-modal') closeModal(); });
+        document.getElementById('btn-reset-sheet').addEventListener('click', () => {
+          document.getElementById('input-sheet-id').value = DEFAULT_SHEET_ID;
+        });
+        document.getElementById('btn-save-sheet').addEventListener('click', () => {
+          const id = extractSheetId(document.getElementById('input-sheet-id').value);
+          const fb = document.getElementById('modal-feedback');
+          if (!id || id.length < 15) {
+            fb.textContent = '올바른 구글 시트 URL 또는 ID를 입력해 주세요.';
+            fb.className = 'text-xs font-medium px-3 py-2 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300';
+            fb.classList.remove('hidden');
+            return;
+          }
+          state.sheetId = id;
+          try { localStorage.setItem(STORAGE_KEY_SHEET, id); } catch (_) {}
+          closeModal();
+          loadAllData();
+        });
+
+        document.getElementById('btn-reset-kits').addEventListener('click', () => {
+          state.kits = createDefaultKits();
+          saveKits();
+          renderKitsTab();
+        });
+
+        document.getElementById('btn-swap-kits').addEventListener('click', () => {
+          const tmp = state.kits.A;
+          state.kits.A = state.kits.B;
+          state.kits.B = tmp;
+          saveKits();
+          renderKitsTab();
+        });
+
+        document.getElementById('lens-search-input').addEventListener('input', e => { state.lensSearch = e.target.value; renderLensesTab(); });
+        document.getElementById('lens-filter-ws').addEventListener('change', e => { state.lensFilterWS = e.target.checked; renderLensesTab(); });
+        document.getElementById('lens-filter-is').addEventListener('change', e => { state.lensFilterIS = e.target.checked; renderLensesTab(); });
+        document.getElementById('lens-sort-select').addEventListener('change', e => { state.lensSort = e.target.value; renderLensesTab(); });
+
+        document.getElementById('acc-search-input').addEventListener('input', e => { state.accSearch = e.target.value; renderAccessoriesTab(); });
+        document.getElementById('btn-acc-clear').addEventListener('click', () => { state.accSelected.clear(); renderAccessoriesTab(); });
+
+        document.getElementById('nd-base-shutter').addEventListener('change', updateNdCalc);
+        document.getElementById('nd-stop-select').addEventListener('change', updateNdCalc);
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        applyTheme(document.documentElement.getAttribute('data-theme') || 'light');
+        bindEvents();
+        switchTab(window.location.hash.replace('#', '') || 'kits', false);
+        renderAll();
+        loadAllData();
+      });
+    })();
+  </script>
+</body>
+</html>
